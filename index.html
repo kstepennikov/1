@@ -121,7 +121,10 @@ const SKEY = x=>flat(x).replace(/^[\[(]+/,'');
 const SP_ALPHA = Object.keys(SPC).sort((a,b)=>SKEY(a).localeCompare(SKEY(b),'en'));
 const ZS='H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu'.split(' ');
 let npv='';
-function grpRow(){ return ''; }
+function grpRow(){
+  const b=(k,t,x='')=>`<button class="el o" data-idx="${k}" style="min-width:30px;${x}">${t}</button>`;
+  return `<div class="strip">${[1,2,3,4,5,6,7].map(n=>b(n,n)).join('')}${b('s','␣','')}${b('b','⌫','')}</div>`;
+}
 function npHTML(){
   const n=+npv, e=npv?ZS[n-1]:null;
   const info = !npv ? 'введи номер' : !e ? 'нет такого' : `<b>${e}</b>${FREQ[e]?' · '+FREQ[e]:' · нет реакций'}`;
@@ -183,7 +186,7 @@ function card(r){
 }
 function elBtn(e){
   const cls = HAL.includes(e)?'h':CHAL.includes(e)?'c':'o';
-  const on = st.els.includes(e)?' on':'';
+  const on = (st.els.includes(e) || parseQuery(st.q).els.includes(e))?' on':'';
   return `<button class="el ${cls}${on}" data-el="${e}">${e}<small>${FREQ[e]||0}</small></button>`;
 }
 function typeChips(){
@@ -210,7 +213,7 @@ function home(){
   if (st.tab==='sp' || st.tab==='pr') return spHome();
   const others = ALL_EL.filter(e=>!HAL.includes(e)&&!CHAL.includes(e)&&e!=='H');
   const shown = st.allEl ? others : others.slice(0,15);
-  let h = tabs() + `<h2>Галогены</h2><div class="grid">${HAL.map(elBtn).join('')}</div>
+  let h = tabs() + `<h2>Формула: элемент, затем индекс</h2>${grpRow()}<h2>Галогены</h2><div class="grid">${HAL.map(elBtn).join('')}</div>
   <button class="chip" data-npopen="1" style="margin:8px 0 0;font-weight:800">№ Выбор элемента по номеру</button>
   <h2>Халькогены</h2><div class="grid">${CHAL.map(elBtn).join('')}</div>
   <h2>Другие элементы</h2><div class="grid">${elBtn('H')}${shown.map(elBtn).join('')}
@@ -248,7 +251,7 @@ document.addEventListener('click', ev=>{
   if (d.npclose!==undefined){ if(ev.target.closest('.npb') && !ev.target.closest('.npx')) return; npClose(); return; }
   const k=d.npk;
   if (k==='b') npv=npv.slice(0,-1);
-  else if (k==='ok'){ const e=ZS[+npv-1]; if(e&&FREQ[e]){ npClose(); go(()=>{ st.els=[e]; }); } return; }
+  else if (k==='ok'){ const e=ZS[+npv-1]; if(e&&FREQ[e]){ npClose(); go(()=>{ st.q=(st.q?st.q+' ':'')+e; qi.value=st.q; }); } return; }
   else if ((npv+k).length<=3 && +(npv+k)<=ZS.length+0) npv+=k;
   else if (+(npv+k)<=999 && (npv+k).length<=2) npv+=k;
   document.getElementById('npm').innerHTML=npHTML();
@@ -256,7 +259,8 @@ document.addEventListener('click', ev=>{
 app.addEventListener('click', ev=>{
   const b = ev.target.closest('button,.r'); if(!b) return;
   const d = b.dataset;
-  if (d.el){ ixOpen(d.el); return; }
+  if (d.el){ go(()=>{ st.q=st.q+d.el; qi.value=st.q; }); return; }
+  if (d.idx){ go(()=>{ if(d.idx==='b') st.q=st.q.slice(0,-1); else if(d.idx==='s') st.q=st.q.trim()?st.q.replace(/\s*$/,' '):st.q; else if(st.q&&!/\s$/.test(st.q)) st.q+=d.idx; qi.value=st.q; }); return; }
   if (d.tab){ st.tab=d.tab; render(); return; }
   if (d.spg){ st.spg=d.spg; const sx=window.scrollY; render(); const c=document.querySelector('[data-spg].on'); if(c) c.scrollIntoView({inline:'center',block:'nearest'}); window.scrollTo(0,sx); return; }
   if (d.sp){ go(()=>{ st.sp=[d.sp]; st.prep = st.tab==='pr'; }); return; }
