@@ -121,6 +121,12 @@ const SKEY = x=>flat(x).replace(/^[\[(]+/,'');
 const SP_ALPHA = Object.keys(SPC).sort((a,b)=>SKEY(a).localeCompare(SKEY(b),'en'));
 const ZS='H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu'.split(' ');
 let npv='';
+const GRP={1:'H Li Na K Rb Cs',2:'Be Mg Ca Sr Ba',3:'B Al Ga In Tl',4:'C Si Ge Sn Pb',5:'N P As Sb Bi',6:'O S Se Te Po',7:'F Cl Br I At'};
+function grpRow(){
+  let h=`<div class="strip">${[1,2,3,4,5,6,7].map(n=>`<button class="el o${st.grp===n?' on':''}" data-grp="${n}" style="min-width:34px">${n}</button>`).join('')}</div>`;
+  if(st.grp) h+=`<div class="strip">${GRP[st.grp].split(' ').filter(e=>FREQ[e]).map(elBtn).join('')}</div>`;
+  return h;
+}
 function npHTML(){
   const n=+npv, e=npv?ZS[n-1]:null;
   const info = !npv ? 'введи номер' : !e ? 'нет такого' : `<b>${e}</b>${FREQ[e]?' · '+FREQ[e]:' · нет реакций'}`;
@@ -132,7 +138,7 @@ function npOpen(){ npv=''; let d=document.getElementById('npm'); if(!d){d=docume
 function npClose(){ const d=document.getElementById('npm'); if(d) d.remove(); }
 const SPG = ['F','Cl','Br','I','O','S','Se','Te','Другие','Все'];
 const KEY = ['F','Cl','Br','I','O','S','Se','Te'];
-const st = {q:'', els:[], sp:[], typ:null, prep:false, limit:60, allEl:false, tab:'el', spg:'Cl'};
+const st = {q:'', els:[], sp:[], typ:null, prep:false, grp:0, limit:60, allEl:false, tab:'el', spg:'Cl'};
 const $ = s => document.querySelector(s);
 const app = $('#app'), qi = $('#q');
 
@@ -192,7 +198,7 @@ function home(){
   if (st.tab==='sp' || st.tab==='pr') return spHome();
   const others = ALL_EL.filter(e=>!HAL.includes(e)&&!CHAL.includes(e)&&e!=='H');
   const shown = st.allEl ? others : others.slice(0,15);
-  let h = tabs() + `<h2>Галогены</h2><div class="grid">${HAL.map(elBtn).join('')}</div>
+  let h = tabs() + `<h2>Группа (1–7)</h2>${grpRow()}<h2>Галогены</h2><div class="grid">${HAL.map(elBtn).join('')}</div>
   <button class="chip" data-npopen="1" style="margin:8px 0 0;font-weight:800">№ Выбор элемента по номеру</button>
   <h2>Халькогены</h2><div class="grid">${CHAL.map(elBtn).join('')}</div>
   <h2>Другие элементы</h2><div class="grid">${elBtn('H')}${shown.map(elBtn).join('')}
@@ -210,7 +216,7 @@ function results(){
   if (st.prep && st.sp.length) tags.unshift(`<span class="tag" style="background:var(--acc2);color:#fff">получение</span>`);
   const stripEls = [...new Set([...st.els, ...HAL, ...CHAL, 'H','Na','K','Mn','Fe','Cu','Ba','N','C','P'])];
   let h = `<div class="bar"><button class="back" data-home="1">‹ Меню</button>${tags.join('')}<span class="cnt">${list.length}</span></div>
-  <div class="strip">${stripEls.map(elBtn).join('')}</div>`;
+  ${grpRow()}<div class="strip">${stripEls.map(elBtn).join('')}</div>`;
   if (st.typ===null && !st.els.length && !st.sp.length && !st.q) return home();
   if (!list.length) return h + `<div class="empty">Ничего не найдено</div>`;
   const part = list.slice(0, st.limit);
@@ -239,6 +245,7 @@ app.addEventListener('click', ev=>{
   const b = ev.target.closest('button,.r'); if(!b) return;
   const d = b.dataset;
   if (d.el){ go(()=>{ const i=st.els.indexOf(d.el); i<0?st.els.push(d.el):st.els.splice(i,1); }); return; }
+  if (d.grp){ st.grp = st.grp===+d.grp?0:+d.grp; render(); return; }
   if (d.tab){ st.tab=d.tab; render(); return; }
   if (d.spg){ st.spg=d.spg; const sx=window.scrollY; render(); const c=document.querySelector('[data-spg].on'); if(c) c.scrollIntoView({inline:'center',block:'nearest'}); window.scrollTo(0,sx); return; }
   if (d.sp){ go(()=>{ st.sp=[d.sp]; st.prep = st.tab==='pr'; }); return; }
