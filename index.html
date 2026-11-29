@@ -135,7 +135,7 @@ function ixOpen(e){
   let d=document.getElementById('ixm'); if(!d){d=document.createElement('div');d.id='ixm';document.body.appendChild(d);}
   d.innerHTML=`<div class="np" data-ixclose="1"><div class="npb"><div class="npd"><b>${e}</b> — индекс?</div><div class="npk" style="grid-template-columns:repeat(4,1fr)">`+
    `<button class="ok" data-ix="0" data-e="${e}">${e}</button>`+['₁','₂','₃','₄','₅','₆','₇'].map((c,n)=>`<button data-ix="${n+1}" data-e="${e}">${e}${c}</button>`).join('')+
-   `</div><button class="npx" data-ixclose="1">отмена</button></div></div>`;
+   `</div>${st.els.includes(e)?`<button class="npx" data-ix="x" data-e="${e}" style="color:#ff6b6b">✕ убрать ${e} из фильтра</button>`:''}<button class="npx" data-ixclose="1">отмена</button></div></div>`;
 }
 document.addEventListener('click', ev=>{
   const b=ev.target.closest('[data-ix],[data-ixclose]'); if(!b) return;
@@ -143,7 +143,8 @@ document.addEventListener('click', ev=>{
   if (d.ixclose!==undefined){ if(ev.target.closest('.npb') && !ev.target.closest('.npx')) return; if(m) m.remove(); return; }
   if(m) m.remove();
   go(()=>{
-    if (d.ix==='0'){ if(!st.els.includes(d.e)) st.els.push(d.e); }
+    if (d.ix==='x'){ st.els=st.els.filter(x=>x!==d.e); }
+    else if (d.ix==='0'){ if(!st.els.includes(d.e)) st.els.push(d.e); }
     else { const q=st.q.trim(); st.q=(q?q+' ':'')+d.e+d.ix; qi.value=st.q; }
   });
 }, true);
@@ -255,7 +256,7 @@ document.addEventListener('click', ev=>{
 app.addEventListener('click', ev=>{
   const b = ev.target.closest('button,.r'); if(!b) return;
   const d = b.dataset;
-  if (d.el){ if (st.els.includes(d.el)){ go(()=>{ st.els=st.els.filter(x=>x!==d.el); }); } else ixOpen(d.el); return; }
+  if (d.el){ ixOpen(d.el); return; }
   if (d.tab){ st.tab=d.tab; render(); return; }
   if (d.spg){ st.spg=d.spg; const sx=window.scrollY; render(); const c=document.querySelector('[data-spg].on'); if(c) c.scrollIntoView({inline:'center',block:'nearest'}); window.scrollTo(0,sx); return; }
   if (d.sp){ go(()=>{ st.sp=[d.sp]; st.prep = st.tab==='pr'; }); return; }
