@@ -86,7 +86,7 @@ h2{font-size:12px;font-weight:600;color:var(--mut);margin:12px 4px 6px;text-tran
 .npk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .npk button{height:44px;border-radius:10px;background:var(--card2);font-size:19px;font-weight:700}
 .npk button.ok{background:var(--acc2);color:#fff}
-@media(max-height:300px){.npb{padding:4px}.npd{font-size:15px;padding:2px 0 4px;min-height:22px}.npk{gap:3px}.npk button{height:30px;font-size:15px}.npx{height:22px;margin-top:3px}}
+@media(max-height:300px){.npb{padding:4px}.npk[style] button{font-size:13px;height:34px}.npd{font-size:15px;padding:2px 0 4px;min-height:22px}.npk{gap:3px}.npk button{height:30px;font-size:15px}.npx{height:22px;margin-top:3px}}
 .npx{margin-top:6px;width:100%;height:34px;border-radius:10px;color:var(--mut);font-size:13px}
 </style>
 </head>
@@ -121,9 +121,7 @@ const SKEY = x=>flat(x).replace(/^[\[(]+/,'');
 const SP_ALPHA = Object.keys(SPC).sort((a,b)=>SKEY(a).localeCompare(SKEY(b),'en'));
 const ZS='H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu'.split(' ');
 let npv='';
-function grpRow(){
-  return `<div class="strip">${['₁','₂','₃','₄','₅','₆','₇'].map((c,n)=>`<button class="el o" data-idx="${n+1}" style="min-width:34px">${c}</button>`).join('')}</div>`;
-}
+function grpRow(){ return ''; }
 function npHTML(){
   const n=+npv, e=npv?ZS[n-1]:null;
   const info = !npv ? 'введи номер' : !e ? 'нет такого' : `<b>${e}</b>${FREQ[e]?' · '+FREQ[e]:' · нет реакций'}`;
@@ -133,6 +131,22 @@ function npHTML(){
 }
 function npOpen(){ npv=''; let d=document.getElementById('npm'); if(!d){d=document.createElement('div');d.id='npm';document.body.appendChild(d);} d.innerHTML=npHTML(); }
 function npClose(){ const d=document.getElementById('npm'); if(d) d.remove(); }
+function ixOpen(e){
+  let d=document.getElementById('ixm'); if(!d){d=document.createElement('div');d.id='ixm';document.body.appendChild(d);}
+  d.innerHTML=`<div class="np" data-ixclose="1"><div class="npb"><div class="npd"><b>${e}</b> — индекс?</div><div class="npk" style="grid-template-columns:repeat(4,1fr)">`+
+   `<button class="ok" data-ix="0" data-e="${e}">${e}</button>`+['₁','₂','₃','₄','₅','₆','₇'].map((c,n)=>`<button data-ix="${n+1}" data-e="${e}">${e}${c}</button>`).join('')+
+   `</div><button class="npx" data-ixclose="1">отмена</button></div></div>`;
+}
+document.addEventListener('click', ev=>{
+  const b=ev.target.closest('[data-ix],[data-ixclose]'); if(!b) return;
+  const d=b.dataset, m=document.getElementById('ixm');
+  if (d.ixclose!==undefined){ if(ev.target.closest('.npb') && !ev.target.closest('.npx')) return; if(m) m.remove(); return; }
+  if(m) m.remove();
+  go(()=>{
+    if (d.ix==='0'){ if(!st.els.includes(d.e)) st.els.push(d.e); }
+    else { const q=st.q.trim(); st.q=(q?q+' ':'')+d.e+d.ix; qi.value=st.q; }
+  });
+}, true);
 const SPG = ['F','Cl','Br','I','O','S','Se','Te','Другие','Все'];
 const KEY = ['F','Cl','Br','I','O','S','Se','Te'];
 const st = {q:'', els:[], sp:[], typ:null, prep:false, grp:0, limit:60, allEl:false, tab:'el', spg:'Cl'};
@@ -195,7 +209,7 @@ function home(){
   if (st.tab==='sp' || st.tab==='pr') return spHome();
   const others = ALL_EL.filter(e=>!HAL.includes(e)&&!CHAL.includes(e)&&e!=='H');
   const shown = st.allEl ? others : others.slice(0,15);
-  let h = tabs() + `<h2>Индекс (после элемента)</h2>${grpRow()}<h2>Галогены</h2><div class="grid">${HAL.map(elBtn).join('')}</div>
+  let h = tabs() + `<h2>Галогены</h2><div class="grid">${HAL.map(elBtn).join('')}</div>
   <button class="chip" data-npopen="1" style="margin:8px 0 0;font-weight:800">№ Выбор элемента по номеру</button>
   <h2>Халькогены</h2><div class="grid">${CHAL.map(elBtn).join('')}</div>
   <h2>Другие элементы</h2><div class="grid">${elBtn('H')}${shown.map(elBtn).join('')}
@@ -241,11 +255,7 @@ document.addEventListener('click', ev=>{
 app.addEventListener('click', ev=>{
   const b = ev.target.closest('button,.r'); if(!b) return;
   const d = b.dataset;
-  if (d.el){ go(()=>{ const i=st.els.indexOf(d.el); i<0?(st.els.push(d.el),st.last=d.el):st.els.splice(i,1); }); return; }
-  if (d.idx){ go(()=>{ const n=d.idx; let q=st.q.trim();
-      if (st.last && st.els.includes(st.last)){ st.els=st.els.filter(x=>x!==st.last); q=(q?q+' ':'')+st.last+n; }
-      else if (q) q=q+n; else return;
-      st.last=null; st.q=q; qi.value=q; }); return; }
+  if (d.el){ if (st.els.includes(d.el)){ go(()=>{ st.els=st.els.filter(x=>x!==d.el); }); } else ixOpen(d.el); return; }
   if (d.tab){ st.tab=d.tab; render(); return; }
   if (d.spg){ st.spg=d.spg; const sx=window.scrollY; render(); const c=document.querySelector('[data-spg].on'); if(c) c.scrollIntoView({inline:'center',block:'nearest'}); window.scrollTo(0,sx); return; }
   if (d.sp){ go(()=>{ st.sp=[d.sp]; st.prep = st.tab==='pr'; }); return; }
