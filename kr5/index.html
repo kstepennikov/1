@@ -234,7 +234,7 @@ function home(){
   <h2>Другие элементы</h2><div class="grid">${elBtn('H')}${elBtn('O')}${shown.map(elBtn).join('')}
   <button class="el o" data-allel="1" style="font-size:13px">${st.allEl?'меньше':'ещё…'}</button></div>
   <h2>Тип реакции</h2>${typeChips()}`;
-  h += `<div class="hint">Нажми элемент (можно несколько — покажет реакции, где есть все выбранные). В поиске: «HNO3 конц», «P Cl», «гидролиз», «бура», Под стрелкой — условия, концентрация кислоты. ${R.length} реакций.</div><div class="ver">КР5 · v6</div>`;
+  h += `<div class="hint">Нажми элемент (можно несколько — покажет реакции, где есть все выбранные). В поиске: «HNO3 конц», «P Cl», «гидролиз», «бура». Под стрелкой — условия, концентрация кислоты. ${R.length} реакций.</div><div class="ver">КР5 · v6</div>`;
   return h;
 }
 function results(){
