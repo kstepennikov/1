@@ -129,7 +129,7 @@ const ZS='H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co
 let npv='';
 function grpRow(){
   const b=(k,t,x='')=>`<button class="el o" data-idx="${k}" style="min-width:30px;${x}">${t}</button>`;
-  return `<div class="strip">${[1,2,3,4,5,6,7].map(n=>b(n,n)).join('')}${b('s','␣','')}${b('b','⌫','')}</div>`;
+  return `<div class="strip">${[1,2,3,4,5,6,7,8,9,0].map(n=>b(n,n)).join('')}${b('s','␣','')}${b('b','⌫','')}</div>`;
 }
 function npHTML(){
   const n=+npv, e=npv?ZS[n-1]:null;
@@ -234,7 +234,7 @@ function home(){
   <h2>Другие элементы</h2><div class="grid">${elBtn('H')}${elBtn('O')}${shown.map(elBtn).join('')}
   <button class="el o" data-allel="1" style="font-size:13px">${st.allEl?'меньше':'ещё…'}</button></div>
   <h2>Тип реакции</h2>${typeChips()}`;
-  h += `<div class="hint">Нажми элемент (можно несколько — покажет реакции, где есть все выбранные). В поиске: «HNO3 конц», «P Cl», «гидролиз», «бура», Под стрелкой — условия, концентрация кислоты. ${R.length} реакций.</div><div class="ver">КР5 · v4</div>`;
+  h += `<div class="hint">Нажми элемент (можно несколько — покажет реакции, где есть все выбранные). В поиске: «HNO3 конц», «P Cl», «гидролиз», «бура», Под стрелкой — условия, концентрация кислоты. ${R.length} реакций.</div><div class="ver">КР5 · v5</div>`;
   return h;
 }
 function results(){
@@ -297,15 +297,34 @@ function routes(G,s,t,dist,max=5){
   })(s,[],new Set([s]));
   out.sort((a,b)=>a.length-b.length); return out.slice(0,max);
 }
+function syMatch(list, disp){
+  // фильтр по полю поиска: элементы (B Cl) — вещество содержит все; иначе — формула
+  const {els, txt} = parseQuery(st.q);
+  const qf = norm(st.q);
+  if (!qf) return list;
+  const res = list.filter(k=>{ const x=disp(k), n=norm(x), e=SPEL[x]||new Set();
+    if (txt.length) return n.includes(qf) || (els.every(z=>e.has(z)) && txt.every(t=>n.includes(t)));
+    return els.every(z=>e.has(z)); });
+  const rank = k=>{ const n=norm(disp(k)); return n===qf?0:n.startsWith(qf)?1:2; };
+  return res.sort((a,b)=>rank(a)-rank(b));
+}
+function syPad(){
+  const others = [...new Set(['H','O','S','Cl','F','Br','I','Na','K','Li','Ca','Mg','Ba','Zn','Fe','Cu','Ag','Mn','Cr','Hg', ...ALL_EL])]
+    .filter(e=>!HAL.includes(e)&&!CHAL.includes(e)&&!BOR.includes(e));
+  return `<h2>Формула: элемент, затем индекс</h2>${grpRow()}<div class="grid5">${HAL.map(elBtn).join('')}</div>
+  <div class="grid5" style="margin-top:5px">${CHAL.map(elBtn).join('')}</div><div class="grid5" style="margin-top:5px">${BOR.map(elBtn).join('')}</div>
+  <div class="strip" style="margin-top:5px">${others.map(elBtn).join('')}</div>`;
+}
 function syTargets(){
-  const q=norm(st.q), g=st.spg;
-  return SP_ALPHA.filter(x=>PRC[x] && !ION(x) && (!q || norm(x).includes(q)) &&
-    (q || g==='Все' || (g==='Другие' ? !KEY.some(k=>SPEL[x].has(k)) : SPEL[x].has(g))));
+  const g=st.spg;
+  const base = SP_ALPHA.filter(x=>PRC[x] && !ION(x) &&
+    (st.q.trim() || g==='Все' || (g==='Другие' ? !KEY.some(k=>SPEL[x].has(k)) : SPEL[x].has(g))));
+  return syMatch(base, x=>x);
 }
 function synth(){
   let h = tabs();
   if (!st.syT){
-    h += `<div class="pr">Что нужно получить? Выбери вещество или впиши формулу в поиск (B5H9, PCl3…). Потом выберешь источник — покажу цепочку стадий с условиями.</div>`;
+    h += `<div class="pr">Что получить? Набери формулу кнопками (элемент → индекс) или выбери из списка.</div>` + syPad();
     if (!st.q.trim()) h += `<div class="chips" style="margin:6px 0 8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none">${SPG.map(k=>`<button class="chip${st.spg===k?' on':''}" data-spg="${k}">${k}</button>`).join('')}</div>`;
     const list = syTargets();
     h += `<div class="cps">${list.slice(0,300).map(x=>`<button class="cp" data-syt="${esc(x)}"><span>${esc(x)}</span></button>`).join('')}</div>`;
@@ -315,10 +334,10 @@ function synth(){
   const T=st.syT, E=keyEl(T), G=graph(E), t=KEYN(T), dist=distTo(G,t);
   h += `<div class="bar"><button class="back" data-syreset="t">‹ Другое</button><span class="tag">получить ${esc(T)}</span></div>`;
   if (!st.syS){
-    const q=norm(st.q);
-    const src = Object.keys(dist).filter(k=>k!==t && (!q || norm(G.disp[k]).includes(q)))
+    let src = Object.keys(dist).filter(k=>k!==t)
       .sort((a,b)=>dist[a]-dist[b] || (SPC[G.disp[b]]||0)-(SPC[G.disp[a]]||0));
-    h += `<div class="pr">Источник ${esc(E)} (единственный)? Число — минимум стадий. Можно вписать формулу в поиск.</div>`;
+    src = syMatch(src, k=>G.disp[k]);
+    h += `<div class="pr">Источник ${esc(E)} (единственный)? Число — минимум стадий. Набери формулу кнопками или выбери.</div>` + syPad();
     h += `<div class="cps">${src.slice(0,200).map(k=>`<button class="cp" data-sys="${esc(k)}"><span>${esc(G.disp[k])}</span><small>${dist[k]} ст.</small></button>`).join('')}</div>`;
     if(!src.length) h+=`<div class="empty">В базе нет реакций, ведущих к ${esc(T)}</div>`;
     return h;
